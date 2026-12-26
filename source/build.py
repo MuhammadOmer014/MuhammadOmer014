@@ -3,7 +3,7 @@
 Text is converted to outlines, so it looks the same everywhere and the README
 depends on no outside service. Edit the words in the CONFIG block and re-run.
 """
-import io, json
+import base64, io, json
 from pathlib import Path
 import contourpy
 import numpy as np
@@ -14,16 +14,22 @@ from fontTools.pens.transformPen import TransformPen
 
 # ---------- CONFIG ----------
 NAME = "Umer Iftikhar"
-SKILLS = [("AI and ML", ["PyTorch", "ONNX Runtime", "OpenCV", "Azure OpenAI", "Whisper"]),
-          ("Backend", ["Python", "PHP", "Laravel", "MySQL"]),
-          ("Apps", ["React", "React Native", "TypeScript", "Kotlin"]),
-          ("Running it", ["Docker", "Kubernetes", "Prometheus", "Microsoft Azure"])]
+ROLES = ["Learning AI and machine learning", "Building apps for smart glasses", "Serving models on Kubernetes", "Laravel and React developer"]
+FACTS = [("3+", "years of Laravel"), ("0.09 s", "worst latency"), ("518", "tests in one app"), ("20 h", "a week, available")]
+PROJECTS = [("AI vision assistant", ["Smart glasses that warn blind", "people about stairs and people."], "React Native, Kotlin, vision AI", "eye"),
+            ("Model autoscaler", ["Keeps an image classifier fast", "when traffic suddenly jumps."], "PyTorch, ONNX, Kubernetes", "chart"),
+            ("AI health assistant", ["Chat, voice and document", "summaries in two languages."], "Azure OpenAI, Whisper", "pulse"),
+            ("Tawasul", ["A digital contact card in", "English, Arabic and German."], "Laravel, React, TypeScript", "card")]
+TOOLS = [("AI and ML", ["Python", "PyTorch", "ONNX Runtime", "OpenCV", "Azure OpenAI", "Whisper"]),
+         ("Web and backend", ["PHP", "Laravel", "MySQL", "React", "Next.js", "TypeScript"]),
+         ("Mobile", ["React Native", "Expo", "Kotlin"]),
+         ("Cloud", ["Docker", "Kubernetes", "Prometheus", "Azure"])]
 # ----------------------------
 
 HERE = Path(__file__).parent
 OUT = HERE.parent / "assets"
 # colours follow the heatmaps used to plot model output, dark to bright
-NIGHT, PLUM, VIOLET, ROSE, ORANGE, CREAM, LILAC = "#150A2E", "#2A1557", "#5B21A6", "#D13C78", "#FF8A4C", "#FFF0B8", "#CDBDF2"
+NIGHT, PLUM, VIOLET, ROSE, ORANGE, CREAM, LILAC = "#0E0722", "#2A1557", "#5B21A6", "#D13C78", "#FF8A4C", "#FFF0B8", "#CDBDF2"
 WHITE, VIOLET2 = "#FFFFFF", "#A06BFF"
 
 _fonts = {}
@@ -47,6 +53,7 @@ def text(s, x, y, size, fill, w=500, anchor="start", track=0):
         cx += p.x_advance * k + track
     return f'<path fill="{fill}" d="{pen.getCommands()}"/>'
 
+CARD, EDGE = "#1A1038", "#3D2875"
 def rect(x, y, w, h, r, fill, extra=""):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" {extra}/>'
 
@@ -101,14 +108,115 @@ def learned(data, ox, oy, label_xy, curve_box, size):
     return o, css
 
 load = lambda n: json.loads((HERE / "data" / f"{n}.json").read_text())
-g, css = learned(load("name"), 0, 34, (840, 372), (600, 266, 240, 66), 15)
-save("hero.svg", 880, 400, NAME, rect(0, 0, 880, 400, 0, NIGHT) + g
-     + text("I'm learning AI and machine learning,", 42, 296, 25, WHITE, 700) + text("and building with it as I go.", 42, 328, 25, WHITE, 700)
-     + text("M.Sc. student at TU Ilmenau, Germany", 42, 372, 17, LILAC), css)
-g, css = learned(load("name-mobile"), 0, 16, (24, 474), (24, 386, 352, 56), 14.5)
-save("hero-mobile.svg", 400, 496, NAME, rect(0, 0, 400, 496, 0, NIGHT) + g
-     + text("I'm learning AI and machine", 24, 276, 22, WHITE, 700) + text("learning, and building with it.", 24, 303, 22, WHITE, 700)
-     + text("M.Sc. student at TU Ilmenau, Germany", 24, 336, 16.5, LILAC), css)
+
+# ---------- shared pieces of the scenes ----------
+def ground(w, h, gx, gy):
+    """Dark panel with a faint grid, a glow behind the subject and a lit edge."""
+    grid = "".join(f"M{x} 0V{h}" for x in range(40, w, 40)) + "".join(f"M0 {y}H{w}" for y in range(40, h, 40))
+    return (f'<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="{gx}" cy="{gy}" r="330"><stop stop-color="#8A2BC2" stop-opacity=".6"/><stop offset="1" stop-color="#8A2BC2" stop-opacity="0"/></radialGradient>'
+            f'<linearGradient id="e" x2="1" y2="1"><stop stop-color="{ROSE}"/><stop offset=".5" stop-color="{EDGE}"/><stop offset="1" stop-color="{ORANGE}"/></linearGradient></defs>'
+            + rect(0, 0, w, h, 0, NIGHT) + f'<path d="{grid}" stroke="#fff" opacity=".035"/>' + rect(0, 0, w, h, 0, "url(#g)")
+            + f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="13" fill="none" stroke="url(#e)" stroke-width="2"/>')
+def card(x, y, w, h, r=12, edge=EDGE):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{CARD}" stroke="{edge}" stroke-width="1.5"/>'
+NET_CSS = ".sig{stroke-dasharray:14 400;animation:sig 2.6s linear 8 both}@keyframes sig{from{stroke-dashoffset:14}to{stroke-dashoffset:-260}}"
+def network(x, y, w, h):
+    L = [3, 5, 5, 4, 2]; px = lambda i: x + 26 + i * (w - 52) / 4; py = lambda i, j: y + h / 2 + (j - (L[i] - 1) / 2) * h / 5.6
+    e = "".join(f"M{px(i):.0f} {py(i,a):.0f}L{px(i+1):.0f} {py(i+1,b):.0f}" for i in range(4) for a in range(L[i]) for b in range(L[i+1]))
+    o = f'<path d="{e}" stroke="{VIOLET2}" opacity=".4"/>'
+    for n, (r, c) in enumerate((((0, 1, 3, 2, 0), ORANGE), ((2, 3, 1, 0, 1), ROSE), ((1, 4, 4, 3, 1), CREAM))):
+        o += f'<path class="sig" style="animation-delay:{n*.7}s" d="M{"L".join(f"{px(i):.0f} {py(i,j):.0f}" for i, j in enumerate(r))}" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round"/>'
+    c = (VIOLET2, ROSE, ROSE, ORANGE, CREAM)
+    return o + "".join(f'<circle cx="{px(i):.0f}" cy="{py(i,j):.0f}" r="{min(8, h/24):.1f}" fill="{NIGHT}" stroke="{c[i]}" stroke-width="{min(3.5, h/52):.1f}"/>' for i in range(5) for j in range(L[i]))
+def portrait(x, y, w, h, i="p"):
+    """My picture if source/portrait.png exists, otherwise a small network."""
+    f = HERE / "portrait.png"
+    if f.exists():
+        d = base64.b64encode(f.read_bytes()).decode()
+        return f'<clipPath id="{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12"/></clipPath><image clip-path="url(#{i})" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMax slice" href="data:image/png;base64,{d}"/>'
+    return network(x, y, w, h)
+def frame(x, y, w, h):
+    k = 24
+    return f'<path d="M{x} {y+k}V{y}H{x+k}M{x+w-k} {y}H{x+w}V{y+k}M{x+w} {y+h-k}V{y+h}H{x+w-k}M{x+k} {y+h}H{x}V{y+h-k}" fill="none" stroke="{ORANGE}" stroke-width="2.5"/>'
+def roles(x, y, w, size):
+    n, each = len(ROLES), 2.6; cyc = n * each; css = ""; o = card(x, y, w, size * 2.3, 9) + f'<circle cx="{x+18}" cy="{y+size*1.15}" r="4.5" fill="{ORANGE}"/>'
+    for i, r in enumerate(ROLES):
+        a, b = i / n * 100, (i + 1) / n * 100
+        css += (f"@keyframes r{i}{{0%{{opacity:{int(i==0)}}}" + (f"{a-.1:.1f}%{{opacity:0}}{a+2:.1f}%{{opacity:1}}" if i else "") + f"{b-3:.1f}%{{opacity:1}}{b-.1:.1f}%{{opacity:0}}" + ("99.9%{opacity:0}100%{opacity:1}}" if i == 0 else "100%{opacity:0}}") +
+                f".r{i}{{opacity:{int(i==0)};animation:r{i} {cyc}s linear 6}}")
+        o += f'<g class="r{i}">{text(r, x + 34, y + size * 1.5, size, WHITE, "mono", track=-.3)}</g>'
+    return o, css
+def facts(x, y, w, gap, cols, h=66):
+    return "".join(card(x + (i % cols) * (w + gap), y + (i // cols) * (h + gap), w, h, 10) + rect(x + 12 + (i % cols) * (w + gap), y - 1 + (i // cols) * (h + gap), 26, 3, 1.5, (ROSE, ORANGE, VIOLET2, CREAM)[i])
+                   + text(n, x + 12 + (i % cols) * (w + gap), y + 31 + (i // cols) * (h + gap), 23, WHITE, 800) + text(l, x + 12 + (i % cols) * (w + gap), y + 52 + (i // cols) * (h + gap), 11.6, LILAC)
+                   for i, (n, l) in enumerate(FACTS))
+
+def header(name, w, h, data, k, nx, ny, box, body):
+    g, css = learned(load(data), 0, 0, (-999, -999), (-900, -900, 100, 50), 10)
+    rl, rcss = body[0]
+    save(name, w, h, NAME, ground(w, h, box[0] + box[2] / 2, box[1] + box[3] / 2) + f'<g transform="translate({nx} {ny}) scale({k})">{g}</g>'
+         + portrait(*box) + frame(*box) + rl + body[1], css + rcss + NET_CSS)
+header("hero.svg", 880, 400, "name", .6, 14, 44, (590, 44, 250, 312), (roles(36, 218, 474, 16),
+       text('umer@ilmenau:~$', 36, 46, 14, ORANGE, "mono") + text('python train.py', 174, 46, 14, LILAC, "mono")
+       + text("M.Sc. student at TU Ilmenau, moving from Laravel into AI.", 36, 196, 17, WHITE) + facts(36, 284, 112, 9, 4)))
+header("hero-mobile.svg", 400, 806, "name-mobile", 1, 6, 40, (75, 512, 250, 262), (roles(20, 268, 360, 14.5),
+       text('umer@ilmenau:~$', 22, 38, 13.5, ORANGE, "mono") + text('python train.py', 152, 38, 13.5, LILAC, "mono")
+       + text("M.Sc. student at TU Ilmenau, into AI and ML.", 22, 252, 16, WHITE) + facts(20, 320, 176, 8, 2, 76)))
+
+# ---------- projects ----------
+ICONS = {"eye": '<path d="M4 16Q16 3 28 16Q16 29 4 16Z"/><circle cx="16" cy="16" r="4"/>', "chart": '<path d="M5 5V27H27M9 22L14 15L19 18L26 8"/>',
+         "pulse": '<path d="M3 17H9L13 7L18 26L22 14L24 17H29"/>', "card": '<rect x="3" y="7" width="26" height="18" rx="3"/><path d="M8 19H15M8 13H12"/>'}
+def project(x, y, w, h, p, c, i):
+    n, d, st, ic = p
+    return (card(x, y, w, h, 14) + f'<rect class="lit l{i}" x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{c}" stroke-width="2.5"/>'
+            + f'<rect x="{x+18}" y="{y+18}" width="44" height="44" rx="11" fill="{c}" opacity=".18"/><g transform="translate({x+24} {y+24})" fill="none" stroke="{c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{ICONS[ic]}</g>'
+            + text(n, x + 76, y + 48, 22, WHITE, 800) + "".join(text(l, x + 20, y + 90 + j * 23, 17, LILAC) for j, l in enumerate(d))
+            + rect(x + 20, y + 128, w - 40, 1, 0, EDGE) + text(st, x + 20, y + 150, 13, c, "mono", track=-.4))
+LIT_CSS = ".lit{animation:lit 8s linear 4 both}@keyframes lit{0%,25%{opacity:1}30%,100%{opacity:0}}" + "".join(f".l{i}{{animation-delay:{i*2}s}}" for i in range(4))
+PC = (ORANGE, ROSE, VIOLET2, CREAM)
+alt = "Projects: " + ", ".join(p[0] for p in PROJECTS)
+save("projects.svg", 880, 400, alt, ground(880, 400, 440, 200) + "".join(project(24 + (i % 2) * 422, 24 + (i // 2) * 180, 410, 170, p, PC[i], i) for i, p in enumerate(PROJECTS)), LIT_CSS)
+save("projects-mobile.svg", 400, 752, alt, ground(400, 752, 200, 370) + "".join(project(16, 18 + i * 181, 368, 170, p, PC[i], i) for i, p in enumerate(PROJECTS)), LIT_CSS)
+
+# ---------- tools: a scanning beam lights each group ----------
+def tools(x, y, cols, w, gap, label):
+    o, row, k = "", 0, 0
+    for gi, (g, items) in enumerate(TOOLS):
+        c = PC[gi]
+        o += text(g, x, y + row + 18, 19, c, 800); 
+        if label: x0, y0 = x + label, y + row - 8
+        else: x0, y0 = x, y + row + 30
+        for i, t in enumerate(items):
+            cx, cy = x0 + (i % cols) * (w + gap), y0 + (i // cols) * 46
+            o += card(cx, cy, w, 38, 9) + f'<rect class="chip" style="animation-delay:{k*.16:.2f}s" x="{cx}" y="{cy}" width="{w}" height="38" rx="9" fill="{c}" fill-opacity=".16" stroke="{c}" stroke-width="1.5"/>'
+            o += f'<circle cx="{cx+15}" cy="{cy+19}" r="4" fill="{c}"/>' + text(t, cx + 27, cy + 24.5, 15.5, WHITE, 700); k += 1
+        row += (0 if label else 38) + -(-len(items) // cols) * 46 + 14
+    return o
+CHIP = ".chip{animation:chip 5s ease-out 3 both}@keyframes chip{0%{opacity:0}6%{opacity:1}60%,100%{opacity:.55}}"
+alt = "Tools. " + ". ".join(f"{g}: {', '.join(i)}" for g, i in TOOLS)
+save("tools.svg", 880, 356, alt, ground(880, 356, 160, 178) + tools(36, 40, 4, 146, 9, 196), CHIP)
+save("tools-mobile.svg", 400, 690, alt, ground(400, 690, 200, 200) + tools(20, 26, 2, 175, 10, 0), CHIP)
+
+# ---------- ID badge and path so far ----------
+SWING = ".swing{transform-origin:150px -40px;animation:swing 5s ease-in-out 6}@keyframes swing{0%,100%{transform:rotate(0)}25%{transform:rotate(2.6deg)}75%{transform:rotate(-2.6deg)}}"
+def badge():
+    o = f'<path d="M136 -60H164L160 40H140Z" fill="{ROSE}"/>' + rect(134, 34, 32, 12, 4, LILAC) + f'<circle cx="150" cy="54" r="9" fill="none" stroke="{LILAC}" stroke-width="4"/>'
+    o += card(40, 64, 220, 304, 18, ROSE) + rect(128, 72, 44, 8, 4, NIGHT)
+    o += rect(84, 92, 132, 132, 14, NIGHT) + portrait(84, 92, 132, 132, "b") + f'<rect x="84" y="92" width="132" height="132" rx="14" fill="none" stroke="{ORANGE}" stroke-width="2.5"/>'
+    o += text(NAME, 150, 256, 23, WHITE, 800, "middle") + text("AI and ML student", 150, 279, 15.5, ORANGE, 700, "middle") + rect(62, 292, 176, 1, 0, EDGE)
+    return o + text("Ilmenau, Germany", 150, 316, 15, LILAC, 500, "middle") + "".join(rect(76 + i * 7.6, 330, (2, 4, 3, 5)[i * 7 % 4], 22, 0, LILAC) for i in range(20))
+PATH = [("2026", "TU Ilmenau, Germany", "M.Sc. Computer and Systems Engineering", ORANGE), ("2023", "Tapy, Dubai", "Laravel Developer, until 2026", ROSE),
+        ("2022", "Unity Logic, Sialkot", "Laravel Developer, until 2023", VIOLET2), ("2017", "University of Gujrat", "B.Sc. Computer Science, until 2021", LILAC)]
+def path(x, y, k, step):
+    P = PATH
+    o = f'<path d="M{x+76*k} {y}V{y+step*(len(P)-1)}" stroke="{EDGE}" stroke-width="3"/>'
+    for i, (yr, a, b, c) in enumerate(P):
+        yy = y + i * step
+        o += text(yr, x, yy + 7, 19 * k, c, 800) + f'<circle cx="{x+76*k}" cy="{yy}" r="8" fill="{NIGHT}" stroke="{c}" stroke-width="4"/>' + text(a, x + 102 * k, yy + 2, 21 * k, WHITE, 800) + text(b, x + 102 * k, yy + 25, 16.5 * k, LILAC)
+    return o
+alt = "Umer Iftikhar, AI and ML student in Ilmenau. TU Ilmenau since 2026, Tapy 2023 to 2026, Unity Logic 2022 to 2023, University of Gujrat 2017 to 2021."
+save("badge.svg", 880, 392, alt, ground(880, 392, 170, 200) + f'<g transform="translate(18 0)"><g class="swing">{badge()}</g></g>' + path(350, 66, 1, 84), SWING + NET_CSS)
+save("badge-mobile.svg", 400, 700, alt, ground(400, 700, 200, 200) + f'<g transform="translate(50 0)"><g class="swing">{badge()}</g></g>' + path(22, 414, .9, 76), SWING + NET_CSS)
 
 # ---------- smart glasses: what the camera sees, what the wearer hears ----------
 SEE_CSS = """
@@ -141,14 +249,6 @@ save("glasses.svg", 880, 340, "Smart glasses detecting stairs and a person, and 
      + says(118, 308, "Stairs ahead", 25) + says(530, 308, "Someone approaching", 25), SEE_CSS)
 save("glasses-mobile.svg", 400, 560, "Smart glasses detecting stairs and a person, and speaking a warning for each", rect(0, 0, 400, 560, 0, PLUM)
      + lens(27, 30, .95, stairs(), 1) + says(60, 268, "Stairs ahead", 23) + lens(27, 300, .95, person(), 2) + says(60, 538, "Someone approaching", 23), SEE_CSS)
-
-# ---------- skills ----------
-def column(x, y, w, head, items, hot):
-    o = rect(x, y, w, 4, 2, ORANGE if hot else VIOLET) + text(head, x, y + 38, 25, ORANGE if hot else CREAM, 800)
-    return o + "".join(text(t, x, y + 70 + i * 27, 18, WHITE) for i, t in enumerate(items))
-alt = "; ".join(f"{h}: {', '.join(i)}" for h, i in SKILLS)
-save("skills.svg", 880, 254, alt, rect(0, 0, 880, 254, 0, NIGHT) + "".join(column(40 + i * 206, 40, 182, h, t, i == 0) for i, (h, t) in enumerate(SKILLS)))
-save("skills-mobile.svg", 400, 450, alt, rect(0, 0, 400, 450, 0, NIGHT) + "".join(column(24 + (i % 2) * 184, 30 + (i // 2) * 220, 166, h, t, i == 0) for i, (h, t) in enumerate(SKILLS)))
 
 # ---------- autoscaler: the recorded runs, replayed ----------
 def series(n):

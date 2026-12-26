@@ -1,21 +1,39 @@
 <p>
 <picture>
   <source media="(max-width: 600px)" srcset="assets/hero-mobile.svg">
-  <img src="assets/hero.svg" width="100%" alt="Umer Iftikhar. I'm learning AI and machine learning, and building with it as I go. M.Sc. student at TU Ilmenau, Germany. The name sharpens out of noise as a neural network trains.">
+  <img src="assets/hero.svg" width="100%" alt="Umer Iftikhar. M.Sc. student at TU Ilmenau, moving from Laravel into AI. More than 3 years of Laravel, open to work 20 hours a week.">
 </picture>
 </p>
 
-That header is a real training run: a small neural network, [written in plain NumPy](source/train.py), learning to draw my name from scratch.
+<p align="center">
+<a href="https://www.linkedin.com/in/umeriftikhar051"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-D13C78?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
+<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-5B21A6?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
+</p>
 
-**[LinkedIn](https://www.linkedin.com/in/umeriftikhar051)** &nbsp;&nbsp; **[muhammad.omer051@gmail.com](mailto:muhammad.omer051@gmail.com)**
+```console
+$ whoami
+Umer, M.Sc. student at TU Ilmenau
+$ status
+Learning AI and ML, building as I go
+$ looking-for
+Werkstudent role in AI, ML or backend
+```
 
-## About me
+I'm learning AI and machine learning, and I bring more than three years of professional Laravel work to it, so I care about models that end up in something people use. The name at the top is a real training run: a small neural network [in plain NumPy](source/train.py) learning to draw it.
 
-Hi, I'm Umer. I'm studying for an M.Sc. in Computer and Systems Engineering at TU Ilmenau and moving into AI and machine learning. I come from more than three years of professional Laravel development, so I also know how to get a model out of a notebook and into something people use.
+## What I'm building
 
-**I'm looking for a Werkstudent role in AI, ML or backend development, 20 hours a week, starting immediately.**
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/projects-mobile.svg">
+  <img src="assets/projects.svg" width="100%" alt="Projects: AI vision assistant, model autoscaler, AI health assistant and Tawasul.">
+</picture>
+</p>
 
-## Smart glasses that describe the world
+**Code:** [Model autoscaler](https://github.com/MuhammadOmer014/CC-Project) (group project) &nbsp;&nbsp; [Tawasul web](https://github.com/MuhammadOmer014/Tawasul) &nbsp;&nbsp; [Tawasul mobile](https://github.com/MuhammadOmer014/Tawasul-Mobile-App)
+
+### Smart glasses that describe the world
 
 <p>
 <picture>
@@ -24,11 +42,9 @@ Hi, I'm Umer. I'm studying for an M.Sc. in Computer and Systems Engineering at T
 </picture>
 </p>
 
-An assistant for blind and low-vision people, built on Meta AI glasses. It combines object detection on the phone with a cloud vision model, then speaks short warnings. It takes voice commands in English and Gulf Arabic, and safety alerts take priority over everything else it says.
+Built on Meta AI glasses for blind and low-vision people. It pairs object detection on the phone with a cloud vision model, speaks short warnings, and takes voice commands in English and Gulf Arabic.
 
-React Native, TypeScript and a custom Kotlin module.
-
-## Keeping a model fast under load
+### Keeping a model fast under load
 
 <p>
 <picture>
@@ -37,28 +53,28 @@ React Native, TypeScript and a custom Kotlin module.
 </picture>
 </p>
 
-A [group project](https://github.com/MuhammadOmer014/CC-Project) that serves a ResNet18 image classifier and adds copies before requests pile up. Its worst p99 latency was **0.09 s**, while standard Kubernetes scaling hit 10 s or more. Ours kept three copies warm and Kubernetes started from one, so some of that win is spare capacity.
+Our autoscaler's worst p99 latency was **0.09 s**, while standard Kubernetes scaling hit 10 s or more. Ours kept three copies warm and Kubernetes started from one, so some of that win is spare capacity.
 
-PyTorch, ONNX Runtime, Kubernetes and Prometheus.
-
-## More I've built
-
-- **AI health assistant:** chat and voice in English and Arabic, document summaries and image analysis, on iOS and Android. Azure OpenAI, Whisper and React Native.
-- **Tawasul:** a digital contact card in English, Arabic and German, as a [web platform](https://github.com/MuhammadOmer014/Tawasul) and a [mobile app](https://github.com/MuhammadOmer014/Tawasul-Mobile-App). Laravel, React and React Native.
-
-## What I work with
+## Tools
 
 <p>
 <picture>
-  <source media="(max-width: 600px)" srcset="assets/skills-mobile.svg">
-  <img src="assets/skills.svg" width="100%" alt="AI and ML: PyTorch, ONNX Runtime, OpenCV, Azure OpenAI, Whisper. Backend: Python, PHP, Laravel, MySQL. Apps: React, React Native, TypeScript, Kotlin. Running it: Docker, Kubernetes, Prometheus, Microsoft Azure.">
+  <source media="(max-width: 600px)" srcset="assets/tools-mobile.svg">
+  <img src="assets/tools.svg" width="100%" alt="AI and ML: Python, PyTorch, ONNX Runtime, OpenCV, Azure OpenAI, Whisper. Web and backend: PHP, Laravel, MySQL, React, Next.js, TypeScript. Mobile: React Native, Expo, Kotlin. Cloud: Docker, Kubernetes, Prometheus, Azure.">
 </picture>
 </p>
 
-## Background
+## My path
 
-- **M.Sc. Computer and Systems Engineering**, TU Ilmenau, since 2026
-- **Laravel Developer**, Tapy, Dubai, 2023 to 2026
-- **Laravel Developer**, Unity Logic, Sialkot, 2022 to 2023
-- **Laravel Developer**, BW Logics, Sialkot, until 2022
-- **B.Sc. Computer Science, Software Engineering**, University of Gujrat, 2017 to 2021
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/badge-mobile.svg">
+  <img src="assets/badge.svg" width="100%" alt="Umer Iftikhar, AI and ML student in Ilmenau. TU Ilmenau since 2026, Tapy in Dubai 2023 to 2026, Unity Logic 2022 to 2023, University of Gujrat 2017 to 2021.">
+</picture>
+</p>
+
+<p align="center">
+<a href="https://www.linkedin.com/in/umeriftikhar051"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
+<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-D13C78?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
+<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-5B21A6?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
+</p>
