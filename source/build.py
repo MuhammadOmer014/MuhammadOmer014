@@ -1,4 +1,4 @@
-"""Draws the profile artwork.  pip install fonttools brotli uharfbuzz numpy contourpy && python source/build.py
+"""Draws the profile artwork.  pip install fonttools brotli uharfbuzz numpy contourpy scipy && python source/build.py
 
 Text is converted to outlines, so it looks the same everywhere and the README
 depends on no outside service. Edit the words in the CONFIG block and re-run.
@@ -6,6 +6,7 @@ depends on no outside service. Edit the words in the CONFIG block and re-run.
 import base64, io, json
 from pathlib import Path
 import contourpy
+from scipy.spatial import Delaunay
 import numpy as np
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
@@ -28,9 +29,9 @@ TOOLS = [("AI and ML", ["Python", "PyTorch", "ONNX Runtime", "OpenCV", "Azure Op
 
 HERE = Path(__file__).parent
 OUT = HERE.parent / "assets"
-# colours follow the heatmaps used to plot model output, dark to bright
-NIGHT, PLUM, VIOLET, ROSE, ORANGE, CREAM, LILAC = "#0E0722", "#2A1557", "#5B21A6", "#D13C78", "#FF8A4C", "#FFF0B8", "#CDBDF2"
-WHITE, VIOLET2 = "#FFFFFF", "#A06BFF"
+# navy to teal. The names describe each colour's job.
+NIGHT, PLUM, VIOLET, ROSE, ORANGE, CREAM, LILAC = "#050B1F", "#0A1B3F", "#1B4FB8", "#3B8BFF", "#1FE5C3", "#E6FEFF", "#A9C6EC"
+WHITE, VIOLET2 = "#FFFFFF", "#5A9BFF"
 
 _fonts = {}
 def font(key):
@@ -53,7 +54,7 @@ def text(s, x, y, size, fill, w=500, anchor="start", track=0):
         cx += p.x_advance * k + track
     return f'<path fill="{fill}" d="{pen.getCommands()}"/>'
 
-CARD, EDGE = "#1A1038", "#3D2875"
+CARD, EDGE = "#0B1939", "#20407C"
 def rect(x, y, w, h, r, fill, extra=""):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{fill}" {extra}/>'
 
@@ -73,7 +74,7 @@ def layers(frame, ox, oy, coarse, smooth=False):
     k = 6 if coarse else 2
     if smooth: z = sum(np.roll(z, d, (0, 1)) * w for d, w in (((0, 0), .36), ((1, 0), .16), ((-1, 0), .16), ((0, 1), .16), ((0, -1), .16)))
     z = np.pad(z, 1); out = ""
-    for lv, c in ((.16, "#3B1A7D"), (.32, VIOLET), (.46, ROSE), (.6, ORANGE), (.76, CREAM)):
+    for lv, c in ((.16, "#12317A"), (.32, VIOLET), (.46, ROSE), (.6, ORANGE), (.76, CREAM)):
         polys, offs = contourpy.contour_generator(z=z, fill_type="OuterOffset").filled(lv, 9)
         d = ""
         for pts, off in zip(polys, offs):
@@ -113,28 +114,42 @@ load = lambda n: json.loads((HERE / "data" / f"{n}.json").read_text())
 def ground(w, h, gx, gy):
     """Dark panel with a faint grid, a glow behind the subject and a lit edge."""
     grid = "".join(f"M{x} 0V{h}" for x in range(40, w, 40)) + "".join(f"M0 {y}H{w}" for y in range(40, h, 40))
-    return (f'<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="{gx}" cy="{gy}" r="330"><stop stop-color="#8A2BC2" stop-opacity=".6"/><stop offset="1" stop-color="#8A2BC2" stop-opacity="0"/></radialGradient>'
+    return (f'<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="{gx}" cy="{gy}" r="330"><stop stop-color="#1767E0" stop-opacity=".6"/><stop offset="1" stop-color="#1767E0" stop-opacity="0"/></radialGradient>'
             f'<linearGradient id="e" x2="1" y2="1"><stop stop-color="{ROSE}"/><stop offset=".5" stop-color="{EDGE}"/><stop offset="1" stop-color="{ORANGE}"/></linearGradient></defs>'
             + rect(0, 0, w, h, 0, NIGHT) + f'<path d="{grid}" stroke="#fff" opacity=".035"/>' + rect(0, 0, w, h, 0, "url(#g)")
             + f'<rect x="1" y="1" width="{w-2}" height="{h-2}" rx="13" fill="none" stroke="url(#e)" stroke-width="2"/>')
 def card(x, y, w, h, r=12, edge=EDGE):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{CARD}" stroke="{edge}" stroke-width="1.5"/>'
-NET_CSS = ".sig{stroke-dasharray:14 400;animation:sig 2.6s linear 8 both}@keyframes sig{from{stroke-dashoffset:14}to{stroke-dashoffset:-260}}"
-def network(x, y, w, h):
-    L = [3, 5, 5, 4, 2]; px = lambda i: x + 26 + i * (w - 52) / 4; py = lambda i, j: y + h / 2 + (j - (L[i] - 1) / 2) * h / 5.6
-    e = "".join(f"M{px(i):.0f} {py(i,a):.0f}L{px(i+1):.0f} {py(i+1,b):.0f}" for i in range(4) for a in range(L[i]) for b in range(L[i+1]))
-    o = f'<path d="{e}" stroke="{VIOLET2}" opacity=".4"/>'
-    for n, (r, c) in enumerate((((0, 1, 3, 2, 0), ORANGE), ((2, 3, 1, 0, 1), ROSE), ((1, 4, 4, 3, 1), CREAM))):
-        o += f'<path class="sig" style="animation-delay:{n*.7}s" d="M{"L".join(f"{px(i):.0f} {py(i,j):.0f}" for i, j in enumerate(r))}" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round"/>'
-    c = (VIOLET2, ROSE, ROSE, ORANGE, CREAM)
-    return o + "".join(f'<circle cx="{px(i):.0f}" cy="{py(i,j):.0f}" r="{min(8, h/24):.1f}" fill="{NIGHT}" stroke="{c[i]}" stroke-width="{min(3.5, h/52):.1f}"/>' for i in range(5) for j in range(L[i]))
+def brain(cx, cy, k):
+    """A brain in side view, drawn as a network: random points inside an outline, joined up."""
+    rng = np.random.default_rng(8)
+    P = np.array([(-100,8),(-96,-30),(-74,-60),(-40,-80),(0,-88),(42,-80),(76,-58),(98,-24),(100,14),(84,42),(52,52),(46,72),(24,78),(14,56),(-20,56),(-52,54),(-84,40)], float)
+    t = np.linspace(0, 1, len(P) + 1)[:-1]; u = np.linspace(0, 1, 34, endpoint=False)
+    edge = np.stack([np.interp(u, np.r_[t, 1], np.r_[P[:, i], P[0, i]]) for i in (0, 1)], 1)
+    def inside(q):
+        x, y = q; c = False
+        for (x1, y1), (x2, y2) in zip(P, np.roll(P, 1, 0)):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: c = not c
+        return c
+    pts = list(edge)
+    while len(pts) < 92:
+        q = rng.uniform((-100, -88), (100, 78))
+        if inside(q) and min(np.hypot(*(q - p)) for p in pts) > 12: pts.append(q)
+    pts = np.array(pts); L = set()
+    for tri in Delaunay(pts).simplices:
+        if inside(pts[tri].mean(0)): L |= {tuple(sorted((tri[i], tri[i - 1]))) for i in range(3)}
+    X = lambda p: (cx + p[0] * k, cy + p[1] * k); o = ""
+    for c, side in ((VIOLET2, -1), (ORANGE, 1)):
+        d = "".join("M%.1f %.1fL%.1f %.1f" % (*X(pts[i]), *X(pts[j])) for i, j in sorted(L) if (pts[i][0] + pts[j][0] > 0) == (side > 0))
+        o += f'<path d="{d}" stroke="{c}" stroke-width="1.1" opacity=".55"/>'
+    for n, p in enumerate(pts):
+        o += f'<circle class="n{n%4}" cx="{X(p)[0]:.1f}" cy="{X(p)[1]:.1f}" r="{(2.6, 3.8, 2.2, 3.1)[n%4]}" fill="{ORANGE if p[0] > 0 else VIOLET2}"/>'
+    return o
+NET_CSS = "".join(f".n{i}{{animation:tw 3.2s ease-in-out {i*.8}s 9}}" for i in range(4)) + "@keyframes tw{0%,100%{opacity:1}50%{opacity:.3}}"
+PIC = base64.b64encode((HERE / "portrait.webp").read_bytes()).decode()
 def portrait(x, y, w, h, i="p"):
-    """My picture if source/portrait.png exists, otherwise a small network."""
-    f = HERE / "portrait.png"
-    if f.exists():
-        d = base64.b64encode(f.read_bytes()).decode()
-        return f'<clipPath id="{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12"/></clipPath><image clip-path="url(#{i})" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMax slice" href="data:image/png;base64,{d}"/>'
-    return network(x, y, w, h)
+    return (f'<clipPath id="{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12"/></clipPath>'
+            f'<image clip-path="url(#{i})" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="xMidYMax slice" href="data:image/webp;base64,{PIC}"/>')
 def frame(x, y, w, h):
     k = 24
     return f'<path d="M{x} {y+k}V{y}H{x+k}M{x+w-k} {y}H{x+w}V{y+k}M{x+w} {y+h-k}V{y+h}H{x+w-k}M{x+k} {y+h}H{x}V{y+h-k}" fill="none" stroke="{ORANGE}" stroke-width="2.5"/>'
@@ -151,15 +166,15 @@ def facts(x, y, w, gap, cols, h=66):
                    + text(n, x + 12 + (i % cols) * (w + gap), y + 31 + (i // cols) * (h + gap), 23, WHITE, 800) + text(l, x + 12 + (i % cols) * (w + gap), y + 52 + (i // cols) * (h + gap), 11.6, LILAC)
                    for i, (n, l) in enumerate(FACTS))
 
-def header(name, w, h, data, k, nx, ny, box, body):
+def header(name, w, h, data, k, nx, ny, box, pw, body):
     g, css = learned(load(data), 0, 0, (-999, -999), (-900, -900, 100, 50), 10)
     rl, rcss = body[0]
     save(name, w, h, NAME, ground(w, h, box[0] + box[2] / 2, box[1] + box[3] / 2) + f'<g transform="translate({nx} {ny}) scale({k})">{g}</g>'
-         + portrait(*box) + frame(*box) + rl + body[1], css + rcss + NET_CSS)
-header("hero.svg", 880, 400, "name", .6, 14, 44, (590, 44, 250, 312), (roles(36, 218, 474, 16),
+         + brain(box[0] + box[2] / 2, box[1] + 146, 1.52) + f'<defs><linearGradient id="s"><stop stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="m"><rect x="{box[0]+box[2]/2-pw/2}" y="0" width="{pw}" height="{h}" fill="url(#s)"/></mask></defs><g mask="url(#m)"><image x="{box[0]+box[2]/2-pw/2}" y="{h-2-pw*.9925:.1f}" width="{pw}" height="{pw*.9925:.1f}" href="data:image/webp;base64,{PIC}"/></g>' + rl + body[1], css + rcss + NET_CSS)
+header("hero.svg", 880, 400, "name", .6, 14, 44, (552, 20, 310, 340), 310, (roles(36, 218, 474, 16),
        text('umer@ilmenau:~$', 36, 46, 14, ORANGE, "mono") + text('python train.py', 174, 46, 14, LILAC, "mono")
        + text("M.Sc. student at TU Ilmenau, moving from Laravel into AI.", 36, 196, 17, WHITE) + facts(36, 284, 112, 9, 4)))
-header("hero-mobile.svg", 400, 806, "name-mobile", 1, 6, 40, (75, 512, 250, 262), (roles(20, 268, 360, 14.5),
+header("hero-mobile.svg", 400, 858, "name-mobile", 1, 6, 40, (50, 506, 300, 300), 296, (roles(20, 268, 360, 14.5),
        text('umer@ilmenau:~$', 22, 38, 13.5, ORANGE, "mono") + text('python train.py', 152, 38, 13.5, LILAC, "mono")
        + text("M.Sc. student at TU Ilmenau, into AI and ML.", 22, 252, 16, WHITE) + facts(20, 320, 176, 8, 2, 76)))
 
@@ -202,7 +217,7 @@ SWING = ".swing{transform-origin:150px -40px;animation:swing 5s ease-in-out 6}@k
 def badge():
     o = f'<path d="M136 -60H164L160 40H140Z" fill="{ROSE}"/>' + rect(134, 34, 32, 12, 4, LILAC) + f'<circle cx="150" cy="54" r="9" fill="none" stroke="{LILAC}" stroke-width="4"/>'
     o += card(40, 64, 220, 304, 18, ROSE) + rect(128, 72, 44, 8, 4, NIGHT)
-    o += rect(84, 92, 132, 132, 14, NIGHT) + portrait(84, 92, 132, 132, "b") + f'<rect x="84" y="92" width="132" height="132" rx="14" fill="none" stroke="{ORANGE}" stroke-width="2.5"/>'
+    o += rect(84, 92, 132, 132, 14, VIOLET) + portrait(84, 92, 132, 132, "b") + f'<rect x="84" y="92" width="132" height="132" rx="14" fill="none" stroke="{ORANGE}" stroke-width="2.5"/>'
     o += text(NAME, 150, 256, 23, WHITE, 800, "middle") + text("AI and ML student", 150, 279, 15.5, ORANGE, 700, "middle") + rect(62, 292, 176, 1, 0, EDGE)
     return o + text("Ilmenau, Germany", 150, 316, 15, LILAC, 500, "middle") + "".join(rect(76 + i * 7.6, 330, (2, 4, 3, 5)[i * 7 % 4], 22, 0, LILAC) for i in range(20))
 PATH = [("2026", "TU Ilmenau, Germany", "M.Sc. Computer and Systems Engineering", ORANGE), ("2023", "Tapy, Dubai", "Laravel Developer, until 2026", ROSE),
@@ -229,23 +244,23 @@ def box(x, y, w, h, label, cls):
     return (f'<g class="{cls}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="none" stroke="{CREAM}" stroke-width="4"/>'
             + rect(x - 2, y - 30, t, 30, 5, CREAM) + text(label, x + 7, y - 9, 18, NIGHT, 700) + "</g>")
 def stairs():
-    o = rect(-10, -10, 390, 240, 0, "#3A1C78") + f'<path d="M-10 150H380V230H-10Z" fill="{PLUM}"/>' + rect(28, 24, 52, 78, 4, VIOLET) + rect(300, 24, 44, 78, 4, VIOLET)
+    o = rect(-10, -10, 390, 240, 0, "#123064") + f'<path d="M-10 150H380V230H-10Z" fill="{PLUM}"/>' + rect(28, 24, 52, 78, 4, VIOLET) + rect(300, 24, 44, 78, 4, VIOLET)
     for i in range(6):
         w = 236 - i * 22; y = 178 - i * 22
-        o += rect(182 - w / 2, y, w, 22, 0, ("#B8336F", "#8E2A86")[i % 2]) + rect(182 - w / 2, y, w, 5, 0, ORANGE)
+        o += rect(182 - w / 2, y, w, 22, 0, ("#2463D6", "#1B4DAE")[i % 2]) + rect(182 - w / 2, y, w, 5, 0, ORANGE)
     return o + box(64, 60, 236, 142, "stairs", "b1")
 def person():
-    o = rect(-10, -10, 390, 240, 0, "#3A1C78") + f'<path d="M-10 230L130 96H236L380 230Z" fill="{PLUM}"/><path d="M-10 -10L130 40V96L-10 230ZM380 -10L236 40V96L380 230Z" fill="#48238F"/>'
+    o = rect(-10, -10, 390, 240, 0, "#123064") + f'<path d="M-10 230L130 96H236L380 230Z" fill="{PLUM}"/><path d="M-10 -10L130 40V96L-10 230ZM380 -10L236 40V96L380 230Z" fill="#18407F"/>'
     o += f'<path d="M166 142L160 204M198 142L206 204" stroke="{VIOLET}" stroke-width="18" stroke-linecap="round"/><rect x="152" y="78" width="60" height="76" rx="22" fill="{ORANGE}"/><circle cx="182" cy="56" r="18" fill="{CREAM}"/>'
     return f'{o[:o.index("<path d=\"M166")]}<g transform="translate(0 14)">{o[o.index("<path d=\"M166"):]}</g>' + box(134, 46, 98, 180, "person", "b2")
 def lens(x, y, s, scene, i):
     return (f'<g transform="translate({x} {y}) scale({s})"><clipPath id="l{i}"><path d="{LENS}"/></clipPath><g clip-path="url(#l{i})">{scene}</g>'
-            f'<path d="{LENS}" fill="none" stroke="#0A0418" stroke-width="16"/><path d="{LENS}" fill="none" stroke="{LILAC}" stroke-width="2.5" transform="translate(-9 -5.3) scale(1.05)"/></g>')
+            f'<path d="{LENS}" fill="none" stroke="#02050F" stroke-width="16"/><path d="{LENS}" fill="none" stroke="{LILAC}" stroke-width="2.5" transform="translate(-9 -5.3) scale(1.05)"/></g>')
 def says(x, y, s, size):
     bars = "".join(f'<path d="M{x+i*8} {y-size*.32-h/2}v{h}" stroke="{ORANGE}" stroke-width="4" stroke-linecap="round"/>' for i, h in enumerate((8, 18, 26, 14, 22, 10)))
     return bars + text(s, x + 58, y, size, WHITE, 700)
 save("glasses.svg", 880, 340, "Smart glasses detecting stairs and a person, and speaking a warning for each", rect(0, 0, 880, 340, 0, PLUM)
-     + f'<path d="M405 82Q440 58 475 82" fill="none" stroke="#0A0418" stroke-width="18"/>' + lens(48, 40, 1, stairs(), 1) + lens(470, 40, 1, person(), 2)
+     + f'<path d="M405 82Q440 58 475 82" fill="none" stroke="#02050F" stroke-width="18"/>' + lens(48, 40, 1, stairs(), 1) + lens(470, 40, 1, person(), 2)
      + says(118, 308, "Stairs ahead", 25) + says(530, 308, "Someone approaching", 25), SEE_CSS)
 save("glasses-mobile.svg", 400, 560, "Smart glasses detecting stairs and a person, and speaking a warning for each", rect(0, 0, 400, 560, 0, PLUM)
      + lens(27, 30, .95, stairs(), 1) + says(60, 268, "Stairs ahead", 23) + lens(27, 300, .95, person(), 2) + says(60, 538, "Someone approaching", 23), SEE_CSS)
@@ -264,7 +279,7 @@ def chart(name, w, h, x0, x1, y0, y1, head, fs, mobile):
     Y = lambda v: y1 - v / 10 * (y1 - y0)
     o = rect(0, 0, w, h, 0, NIGHT) + head
     for v, l in ((0, "0"), (5, "5 s"), (10, "10 s")):
-        o += f'<path d="M{x0} {Y(v):.1f}H{x1}" stroke="#3B1A7D"/>' + text(l, x0 - 9, Y(v) + 5, fs, LILAC, 500, "end")
+        o += f'<path d="M{x0} {Y(v):.1f}H{x1}" stroke="#12317A"/>' + text(l, x0 - 9, Y(v) + 5, fs, LILAC, 500, "end")
     for m in ((3, 6, 9, 12) if mobile else (2, 4, 6, 8, 10, 12)):
         o += text(f"{m} min", X(m * 60), y1 + 26, fs, LILAC, 500, "middle")
     o += f'<path d="M{x0} {Y(.5):.1f}H{x1}" stroke="{WHITE}" stroke-dasharray="5 5" opacity=".75"/>'

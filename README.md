@@ -7,8 +7,8 @@
 
 <p align="center">
 <a href="https://www.linkedin.com/in/umeriftikhar051"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
-<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-D13C78?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
-<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-5B21A6?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
+<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-0E8F7E?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
+<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-1B4FB8?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
 </p>
 
 ```console
@@ -75,6 +75,6 @@ Our autoscaler's worst p99 latency was **0.09 s**, while standard Kubernetes sca
 
 <p align="center">
 <a href="https://www.linkedin.com/in/umeriftikhar051"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
-<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-D13C78?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
-<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-5B21A6?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
+<a href="mailto:muhammad.omer051@gmail.com"><img src="https://img.shields.io/badge/Email%20me-0E8F7E?style=for-the-badge&logo=gmail&logoColor=white" alt="Email me"></a>
+<a href="https://github.com/MuhammadOmer014"><img src="https://img.shields.io/badge/Follow-1B4FB8?style=for-the-badge&logo=github&logoColor=white" alt="Follow"></a>
 </p>
