@@ -27,11 +27,11 @@ I'm learning AI and machine learning, and I bring more than three years of profe
 <p>
 <picture>
   <source media="(max-width: 600px)" srcset="assets/projects-mobile.svg">
-  <img src="assets/projects.svg" width="100%" alt="Projects: AI vision assistant, model autoscaler, AI health assistant and Tawasul.">
+  <img src="assets/projects.svg" width="100%" alt="Projects: AI vision assistant, model autoscaler and AI health assistant.">
 </picture>
 </p>
 
-**Code:** [Model autoscaler](https://github.com/MuhammadOmer014/CC-Project) (group project) &nbsp;&nbsp; [Tawasul web](https://github.com/MuhammadOmer014/Tawasul) &nbsp;&nbsp; [Tawasul mobile](https://github.com/MuhammadOmer014/Tawasul-Mobile-App)
+**Code:** [Model autoscaler](https://github.com/MuhammadOmer014/CC-Project) (group project)
 
 ### Smart glasses that describe the world
 

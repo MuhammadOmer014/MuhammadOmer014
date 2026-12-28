@@ -16,11 +16,10 @@ from fontTools.pens.transformPen import TransformPen
 # ---------- CONFIG ----------
 NAME = "Umer Iftikhar"
 ROLES = ["Learning AI and machine learning", "Building apps for smart glasses", "Serving models on Kubernetes", "Laravel and React developer"]
-FACTS = [("3+", "years of Laravel"), ("0.09 s", "worst latency"), ("518", "tests in one app"), ("20 h", "a week, available")]
+FACTS = [("3+", "years of Laravel"), ("0.09 s", "worst latency"), ("3", "AI projects"), ("20 h", "a week, available")]
 PROJECTS = [("AI vision assistant", ["Smart glasses that warn blind", "people about stairs and people."], "React Native, Kotlin, vision AI", "eye"),
             ("Model autoscaler", ["Keeps an image classifier fast", "when traffic suddenly jumps."], "PyTorch, ONNX, Kubernetes", "chart"),
-            ("AI health assistant", ["Chat, voice and document", "summaries in two languages."], "Azure OpenAI, Whisper", "pulse"),
-            ("Tawasul", ["A digital contact card in", "English, Arabic and German."], "Laravel, React, TypeScript", "card")]
+            ("AI health assistant", ["Chat, voice and document", "summaries in two languages."], "Azure OpenAI, Whisper", "pulse")]
 TOOLS = [("AI and ML", ["Python", "PyTorch", "ONNX Runtime", "OpenCV", "Azure OpenAI", "Whisper"]),
          ("Web and backend", ["PHP", "Laravel", "MySQL", "React", "Next.js", "TypeScript"]),
          ("Mobile", ["React Native", "Expo", "Kotlin"]),
@@ -181,17 +180,17 @@ header("hero-mobile.svg", 400, 858, "name-mobile", 1, 6, 40, (50, 506, 300, 300)
 # ---------- projects ----------
 ICONS = {"eye": '<path d="M4 16Q16 3 28 16Q16 29 4 16Z"/><circle cx="16" cy="16" r="4"/>', "chart": '<path d="M5 5V27H27M9 22L14 15L19 18L26 8"/>',
          "pulse": '<path d="M3 17H9L13 7L18 26L22 14L24 17H29"/>', "card": '<rect x="3" y="7" width="26" height="18" rx="3"/><path d="M8 19H15M8 13H12"/>'}
-def project(x, y, w, h, p, c, i):
-    n, d, st, ic = p
+def project(x, y, w, h, p, c, i, tall=False):
+    n, d, st, ic = p; t = 50 if tall else 0      # tall: title sits under the icon
     return (card(x, y, w, h, 14) + f'<rect class="lit l{i}" x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="none" stroke="{c}" stroke-width="2.5"/>'
             + f'<rect x="{x+18}" y="{y+18}" width="44" height="44" rx="11" fill="{c}" opacity=".18"/><g transform="translate({x+24} {y+24})" fill="none" stroke="{c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{ICONS[ic]}</g>'
-            + text(n, x + 76, y + 48, 22, WHITE, 800) + "".join(text(l, x + 20, y + 90 + j * 23, 17, LILAC) for j, l in enumerate(d))
-            + rect(x + 20, y + 128, w - 40, 1, 0, EDGE) + text(st, x + 20, y + 150, 13, c, "mono", track=-.4))
-LIT_CSS = ".lit{animation:lit 8s linear 4 both}@keyframes lit{0%,25%{opacity:1}30%,100%{opacity:0}}" + "".join(f".l{i}{{animation-delay:{i*2}s}}" for i in range(4))
+            + text(n, x + (20 if tall else 76), y + (94 if tall else 48), 22, WHITE, 800) + "".join(text(l, x + 20, y + 90 + t * .7 + j * 23, 16.5 if tall else 17, LILAC) for j, l in enumerate(d))
+            + rect(x + 20, y + 128 + t * .8, w - 40, 1, 0, EDGE) + text(st, x + 20, y + 150 + t * .9, 12.6 if tall else 13, c, "mono", track=-.4))
+LIT_CSS = ".lit{animation:lit 6s linear 5 both}@keyframes lit{0%,33%{opacity:1}38%,100%{opacity:0}}" + "".join(f".l{i}{{animation-delay:{i*2}s}}" for i in range(3))
 PC = (ORANGE, ROSE, VIOLET2, CREAM)
 alt = "Projects: " + ", ".join(p[0] for p in PROJECTS)
-save("projects.svg", 880, 400, alt, ground(880, 400, 440, 200) + "".join(project(24 + (i % 2) * 422, 24 + (i // 2) * 180, 410, 170, p, PC[i], i) for i, p in enumerate(PROJECTS)), LIT_CSS)
-save("projects-mobile.svg", 400, 752, alt, ground(400, 752, 200, 370) + "".join(project(16, 18 + i * 181, 368, 170, p, PC[i], i) for i, p in enumerate(PROJECTS)), LIT_CSS)
+save("projects.svg", 880, 262, alt, ground(880, 262, 440, 131) + "".join(project(24 + i * 281, 24, 270, 214, p, PC[i], i, True) for i, p in enumerate(PROJECTS)), LIT_CSS)
+save("projects-mobile.svg", 400, 570, alt, ground(400, 570, 200, 285) + "".join(project(16, 18 + i * 181, 368, 170, p, PC[i], i) for i, p in enumerate(PROJECTS)), LIT_CSS)
 
 # ---------- tools: a scanning beam lights each group ----------
 def tools(x, y, cols, w, gap, label):
